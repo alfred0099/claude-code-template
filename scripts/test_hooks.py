@@ -179,5 +179,21 @@ with tempfile.TemporaryDirectory() as tmp:
     check("gate passes approved decision", evaluate("feat/D-0001-x", "", [], d)[0])
     check("gate fails missing record", not evaluate("feat/D-0002-y", "", [], d)[0])
 
+from merge_settings import merge  # noqa: E402
+
+tpl = json.loads((ROOT / ".claude/settings.json").read_text())
+proj = {
+    "enabledPlugins": {"x@y": True},
+    "permissions": {"allow": ["Bash(npm test)"], "deny": ["Read(./secrets/**)"]},
+    "hooks": {"PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "mine"}]}]},
+}
+m = merge(tpl, proj)
+check("merge keeps project keys", m["enabledPlugins"] == {"x@y": True} and m["permissions"]["allow"] == ["Bash(npm test)"])
+check("merge keeps project deny and adds template deny", m["permissions"]["deny"][0] == "Read(./secrets/**)" and "Read(./.env)" in m["permissions"]["deny"])
+check("merge adds guard hook", any("guard.py" in h["command"] for g in m["hooks"]["PreToolUse"] for h in g["hooks"]))
+check("merge keeps project hooks", m["hooks"]["PostToolUse"] == proj["hooks"]["PostToolUse"])
+check("merge is idempotent", merge(tpl, m) == m)
+check("merge into empty project equals template", merge(tpl, {}) == tpl)
+
 print(f"\n{failures} failure(s)")
 sys.exit(1 if failures else 0)

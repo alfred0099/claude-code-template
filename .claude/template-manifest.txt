@@ -19,6 +19,7 @@ decisions/_template.md
 scripts/git-hooks/pre-commit
 scripts/setup-claude-code.sh
 scripts/sync-from-template.sh
+scripts/merge_settings.py
 scripts/decision_gate.py
 scripts/test_hooks.py
 .github/workflows/decision-gate.yml
